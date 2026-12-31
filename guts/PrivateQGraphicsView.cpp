@@ -2,6 +2,7 @@
 
 #include <QWheelEvent>
 #include <QContextMenuEvent>
+#include <QKeyEvent> // 转发键盘按下事件
 #include <QtDebug>
 
 PrivateQGraphicsView::PrivateQGraphicsView(QWidget *parent) :
@@ -70,6 +71,9 @@ void PrivateQGraphicsView::contextMenuEvent(QContextMenuEvent *event)
     this->hadContextMenuEvent(event);
     if (!event->isAccepted())
         QGraphicsView::contextMenuEvent(event);
+    // 若场景中没有任何图元消费本次右键菜单，则通知外部右键点击了空白地图区域
+    if (!event->isAccepted())
+        emit hadBlankContextMenuEvent(event);
 }
 
 //protected
@@ -80,4 +84,14 @@ void PrivateQGraphicsView::wheelEvent(QWheelEvent *event)
     this->hadWheelEvent(event);
     if (!event->isAccepted())
         QGraphicsView::wheelEvent(event);
+}
+
+//protected
+//virtual from QGraphicsView
+void PrivateQGraphicsView::keyPressEvent(QKeyEvent *event)
+{
+    event->setAccepted(false);
+    emit hadKeyPressEvent(event);
+    if (!event->isAccepted())
+        QGraphicsView::keyPressEvent(event);
 }

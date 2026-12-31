@@ -35,7 +35,9 @@ SOURCES += MapGraphicsScene.cpp \
     guts/PrivateQGraphicsInfoSource.cpp \
     PolygonObject.cpp \
     Position.cpp \
-    LineObject.cpp
+    LineObject.cpp \
+    MarkerObject.cpp \
+    MeasureLineObject.cpp
 
 HEADERS += MapGraphicsScene.h\
     MBTilesTileSource.h \
@@ -59,7 +61,9 @@ HEADERS += MapGraphicsScene.h\
     guts/PrivateQGraphicsInfoSource.h \
     PolygonObject.h \
     Position.h \
-    LineObject.h
+    LineObject.h \
+    MarkerObject.h \
+    MeasureLineObject.h
 
 symbian {
     MMP_RULES += EXPORTUNFROZEN

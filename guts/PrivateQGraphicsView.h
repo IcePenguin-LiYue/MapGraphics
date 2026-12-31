@@ -29,6 +29,9 @@ protected:
 
     //virtual from QGraphicsView
     virtual void wheelEvent(QWheelEvent *event);
+
+    // 转发键盘按下事件，供外部工具接收 ESC 等快捷键
+    virtual void keyPressEvent(QKeyEvent *event);
     
 signals:
     void hadMouseDoubleClickEvent(QMouseEvent* event);
@@ -36,7 +39,11 @@ signals:
     void hadMousePressEvent(QMouseEvent * event);
     void hadMouseReleaseEvent(QMouseEvent * event);
     void hadContextMenuEvent(QContextMenuEvent *);
+    // 当右键菜单未被任何图元消费时发出，表示用户右键点击了空白地图区域
+    void hadBlankContextMenuEvent(QContextMenuEvent *event);
     void hadWheelEvent(QWheelEvent *);
+    // 键盘按下事件转发信号
+    void hadKeyPressEvent(QKeyEvent *event);
     
 public slots:
     

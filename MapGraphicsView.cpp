@@ -11,6 +11,7 @@
 #include <QThread>
 #include <QMenu>
 #include <QMouseEvent> // 读取 handleChildMouseMove 中鼠标事件的 pos() 坐标
+#include <QKeyEvent>   // 接收子视图转发的键盘按键事件
 
 #include "guts/PrivateQGraphicsScene.h"
 #include "guts/PrivateQGraphicsView.h"
@@ -185,18 +186,34 @@ void MapGraphicsView::setScene(MapGraphicsScene * scene)
             SIGNAL(hadContextMenuEvent(QContextMenuEvent*)),
             this,
             SLOT(handleChildViewContextMenu(QContextMenuEvent*)));
+    // 连接空白区域右键菜单及键盘按键转发信号
+    connect(childView,
+            SIGNAL(hadBlankContextMenuEvent(QContextMenuEvent*)),
+            this,
+            SLOT(handleChildBlankContextMenu(QContextMenuEvent*)));
+    connect(childView,
+            SIGNAL(hadKeyPressEvent(QKeyEvent*)),
+            this,
+            SLOT(handleChildKeyPress(QKeyEvent*)));
 
     //Insert new stuff
     if (this->layout() != 0)
         delete this->layout();
-    this->setLayout(new QVBoxLayout(this));
-    this->layout()->addWidget(childView);
+    // 消除 QVBoxLayout 默认 9px 边距及 QGraphicsView 默认边框，使地图严丝合缝铺满容器（避免悬浮箭头一半落入缝隙看似压进相邻窗口）
+    QVBoxLayout *viewLayout = new QVBoxLayout(this);
+    viewLayout->setContentsMargins(0, 0, 0, 0);
+    viewLayout->setSpacing(0);
+    childView->setFrameShape(QFrame::NoFrame);
+    viewLayout->addWidget(childView);
+    this->setLayout(viewLayout);
     // set resize anchor of child QGraphicsView to center so the center
     // position doesn't change when the view gets resized
     childView->setResizeAnchor(QGraphicsView::AnchorViewCenter);
     // 同时给视图和视口开启鼠标追踪，保证不按住鼠标左键移动时也能实时触发 mouseMoveEvent
     childView->setMouseTracking(true);
     childView->viewport()->setMouseTracking(true);
+    // 将焦点代理指向子视图，外部调用 MapGraphicsView::setFocus() 即可让视图接收 ESC 等按键
+    this->setFocusProxy(childView);
 
     /*
       给视口一个不透明白底。
@@ -341,7 +358,13 @@ void MapGraphicsView::rotate(qreal rotation)
 //protected slot
 void MapGraphicsView::handleChildMouseDoubleClick(QMouseEvent *event)
 {
+    // 保持未接收状态，不干扰子视图默认行为，并将双击位置的经纬度抛给外部工具
     event->setAccepted(false);
+    if (!_tileSource.isNull())
+    {
+        const QPointF lonLat = this->mapToScene(event->pos());
+        emit mouseGeoDoubleClicked(lonLat, event->button());
+    }
 }
 
 //protected slot
@@ -360,7 +383,13 @@ void MapGraphicsView::handleChildMouseMove(QMouseEvent *event)
 //protected slot
 void MapGraphicsView::handleChildMousePress(QMouseEvent *event)
 {
+    // 保持未接收状态，确保 ScrollHandDrag 拖拽平移与图元交互正常工作
     event->setAccepted(false);
+    if (!_tileSource.isNull())
+    {
+        const QPointF lonLat = this->mapToScene(event->pos());
+        emit mouseGeoPressed(lonLat, event->button());
+    }
 }
 
 //protected slot
@@ -373,6 +402,24 @@ void MapGraphicsView::handleChildMouseRelease(QMouseEvent *event)
 void MapGraphicsView::handleChildViewContextMenu(QContextMenuEvent *event)
 {
     event->setAccepted(false);
+}
+
+//protected slot
+void MapGraphicsView::handleChildBlankContextMenu(QContextMenuEvent *event)
+{
+    // 仅在场景内没有任何图元消费右键事件时到达此处
+    if (!_tileSource.isNull())
+    {
+        const QPointF lonLat = this->mapToScene(event->pos());
+        emit blankContextMenuRequested(lonLat);
+    }
+}
+
+//protected slot
+void MapGraphicsView::handleChildKeyPress(QKeyEvent *event)
+{
+    event->setAccepted(false);
+    emit keyPressed(event->key());
 }
 
 //protected slot

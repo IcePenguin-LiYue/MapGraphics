@@ -80,6 +80,10 @@ bool PrivateQGraphicsObject::contains(const QPointF &point) const
     if (_mgObj.isNull())
         return false;
 
+    // 固定像素类图元（如 MarkerObject）可直接使用局部正立像素坐标做精确命中判定
+    if (_mgObj->usesLocalPxContains())
+        return _mgObj->containsLocalPx(point);
+
     //convert point to QGraphicsScene coordinates
     QPointF scenePoint = this->mapToScene(point);
 

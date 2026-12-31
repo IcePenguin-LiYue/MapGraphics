@@ -78,6 +78,14 @@ signals:
     void zoomLevelChanged(quint8 nZoom);
     // 鼠标在地图上移动或缩放时发出当前指针对应的经纬度（x=经度，y=纬度）
     void mouseGeoPosChanged(const QPointF &lonLat);
+    // 鼠标双击地图时发出当前经纬度与按键类型（测距/标点落点使用）
+    void mouseGeoDoubleClicked(const QPointF &lonLat, Qt::MouseButton button);
+    // 鼠标按下地图时发出当前经纬度与按键类型
+    void mouseGeoPressed(const QPointF &lonLat, Qt::MouseButton button);
+    // 右键点击地图空白区域（未被任何图元菜单消费）时发出当前经纬度
+    void blankContextMenuRequested(const QPointF &lonLat);
+    // 地图视图接收到键盘按键时发出键值（如 Qt::Key_Escape）
+    void keyPressed(int key);
     
 public slots:
 
@@ -87,7 +95,9 @@ protected slots:
     virtual void handleChildMousePress(QMouseEvent * event);
     virtual void handleChildMouseRelease(QMouseEvent * event);
     virtual void handleChildViewContextMenu(QContextMenuEvent * event);
+    virtual void handleChildBlankContextMenu(QContextMenuEvent * event);
     virtual void handleChildViewScrollWheel(QWheelEvent * event);
+    virtual void handleChildKeyPress(QKeyEvent * event);
 
 private slots:
     void renderTiles();

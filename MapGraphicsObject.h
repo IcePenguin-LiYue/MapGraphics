@@ -52,6 +52,10 @@ public:
     */
     virtual bool contains(const QPointF& geoPos) const;
 
+    // 若子类希望直接按“正立像素坐标（原点在对象锚点，X向右、Y向下）”做命中判定，可重写以下两个接口
+    virtual bool usesLocalPxContains() const { return false; }
+    virtual bool containsLocalPx(const QPointF& localPx) const { Q_UNUSED(localPx) return false; }
+
     /**
      * @brief Paints the contents of the Object in ENU coordinates if the object is not zoom invariant.
      * If it is zoom invariant, the units are pixels. That is, this painter should operate in the same

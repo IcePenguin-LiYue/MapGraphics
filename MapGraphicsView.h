@@ -76,6 +76,8 @@ public:
     
 signals:
     void zoomLevelChanged(quint8 nZoom);
+    // 鼠标在地图上移动或缩放时发出当前指针对应的经纬度（x=经度，y=纬度）
+    void mouseGeoPosChanged(const QPointF &lonLat);
     
 public slots:
 

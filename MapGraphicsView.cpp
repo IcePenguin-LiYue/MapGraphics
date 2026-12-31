@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QThread>
 #include <QMenu>
+#include <QMouseEvent> // 读取 handleChildMouseMove 中鼠标事件的 pos() 坐标
 
 #include "guts/PrivateQGraphicsScene.h"
 #include "guts/PrivateQGraphicsView.h"
@@ -192,7 +193,10 @@ void MapGraphicsView::setScene(MapGraphicsScene * scene)
     this->layout()->addWidget(childView);
     // set resize anchor of child QGraphicsView to center so the center
     // position doesn't change when the view gets resized
-    childView->setResizeAnchor(QGraphicsView::AnchorViewCenter);    
+    childView->setResizeAnchor(QGraphicsView::AnchorViewCenter);
+    // 同时给视图和视口开启鼠标追踪，保证不按住鼠标左键移动时也能实时触发 mouseMoveEvent
+    childView->setMouseTracking(true);
+    childView->viewport()->setMouseTracking(true);
 
     /*
       给视口一个不透明白底。
@@ -343,7 +347,14 @@ void MapGraphicsView::handleChildMouseDoubleClick(QMouseEvent *event)
 //protected slot
 void MapGraphicsView::handleChildMouseMove(QMouseEvent *event)
 {
+    // 保持未接收状态，避免影响地图拖拽平移和覆盖物拖动
     event->setAccepted(false);
+    // 将鼠标的视口像素坐标换算成经纬度并通知外部（this->mapToScene 内部已调用 qgs2ll）
+    if (!_tileSource.isNull())
+    {
+        const QPointF lonLat = this->mapToScene(event->pos());
+        emit mouseGeoPosChanged(lonLat);
+    }
 }
 
 //protected slot
@@ -374,6 +385,13 @@ void MapGraphicsView::handleChildViewScrollWheel(QWheelEvent *event)
         this->zoomIn(MouseZoom);
     else
         this->zoomOut(MouseZoom);
+
+    // 滚轮缩放后鼠标即使未移动，也重新计算一次指针下的经纬度并发出信号
+    if (!_tileSource.isNull() && !_childView.isNull())
+    {
+        const QPoint viewPos = _childView->viewport()->mapFromGlobal(QCursor::pos());
+        emit mouseGeoPosChanged(this->mapToScene(viewPos));
+    }
 }
 
 //private slot
